@@ -8,8 +8,8 @@ import {
 } from '../src'
 import { describe, expect, it } from 'bun:test'
 import { trace } from '@opentelemetry/api'
-import { NodeTracerProvider } from '@opentelemetry/sdk-trace-node'
-import { req } from './test-setup'
+import { TracerProvider } from '@opentelemetry/sdk-trace'
+import { registerTracerProvider, req } from './test-setup'
 
 describe('Core OpenTelemetry Plugin', () => {
 	it('should start NodeSDK when the global tracer provider is still noop', () => {
@@ -21,7 +21,7 @@ describe('Core OpenTelemetry Plugin', () => {
 	it('should not start NodeSDK when a delegated tracer provider is already registered', () => {
 		trace.disable()
 		try {
-			new NodeTracerProvider().register()
+			registerTracerProvider(new TracerProvider())
 			expect(shouldStartNodeSDK(trace.getTracerProvider())).toBe(false)
 		} finally {
 			trace.disable()

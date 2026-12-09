@@ -1,26 +1,27 @@
 import { Elysia } from 'elysia'
 import { describe, expect, it, beforeEach, afterEach } from 'bun:test'
 import { trace } from '@opentelemetry/api'
-import { NodeTracerProvider } from '@opentelemetry/sdk-trace-node'
 import {
 	InMemorySpanExporter,
-	SimpleSpanProcessor
-} from '@opentelemetry/sdk-trace-base'
+	SimpleSpanProcessor,
+	TracerProvider
+} from '@opentelemetry/sdk-trace'
 import { opentelemetry } from '../src'
+import { registerTracerProvider } from './test-setup'
 
 const flushSpans = () => new Promise((r) => setTimeout(r, 150))
 
 describe('Span privacy defaults (URL redaction, opt-in HTTP attributes)', () => {
 	let exporter: InMemorySpanExporter
-	let provider: NodeTracerProvider
+	let provider: TracerProvider
 
 	beforeEach(() => {
 		trace.disable()
 		exporter = new InMemorySpanExporter()
-		provider = new NodeTracerProvider({
-			spanProcessors: [new SimpleSpanProcessor(exporter)]
+		provider = new TracerProvider({
+			spanProcessors: [new SimpleSpanProcessor({ exporter })]
 		})
-		provider.register()
+		registerTracerProvider(provider)
 	})
 
 	afterEach(async () => {
