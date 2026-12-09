@@ -13,7 +13,7 @@ import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-proto'
 import {
 	BatchSpanProcessor,
 	ConsoleSpanExporter
-} from '@opentelemetry/sdk-trace-node'
+} from '@opentelemetry/sdk-trace'
 
 import { yoga } from '@elysiajs/graphql-yoga'
 import { useOpenTelemetry } from '@envelop/opentelemetry'
@@ -70,16 +70,16 @@ const app = new Elysia()
 	.use(
 		opentelemetry({
 			spanProcessors: [
-				new BatchSpanProcessor(
-					new OTLPTraceExporter({
+				new BatchSpanProcessor({
+					exporter: new OTLPTraceExporter({
 						// url: 'https://api.axiom.co/v1/traces',
 						// headers: {
 						//     Authorization: `Bearer ${Bun.env.AXIOM_TOKEN}`,
 						//     'X-Axiom-Dataset': Bun.env.AXIOM_DATASET
 						// }
 					})
-				)
-				// new BatchSpanProcessor(new ConsoleSpanExporter())
+				})
+				// new BatchSpanProcessor({ exporter: new ConsoleSpanExporter() })
 			]
 		})
 	)

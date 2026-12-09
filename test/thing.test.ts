@@ -5,9 +5,9 @@ import { trace, SpanStatusCode } from '@opentelemetry/api'
 import {
 	InMemorySpanExporter,
 	SimpleSpanProcessor,
-	NodeTracerProvider
-} from '@opentelemetry/sdk-trace-node'
-import { req } from './test-setup'
+	TracerProvider
+} from '@opentelemetry/sdk-trace'
+import { registerTracerProvider, req } from './test-setup'
 
 describe('Error Handling with OpenTelemetry', () => {
 	it('should end root span when error is thrown without custom onError handler', async () => {
@@ -241,12 +241,12 @@ describe('Error Handling with OpenTelemetry', () => {
  */
 describe('Span status follows OTel HTTP semantic conventions (#77)', () => {
 	const exporter = new InMemorySpanExporter()
-	const provider = new NodeTracerProvider({
-		spanProcessors: [new SimpleSpanProcessor(exporter)]
+	const provider = new TracerProvider({
+		spanProcessors: [new SimpleSpanProcessor({ exporter })]
 	})
 
 	beforeAll(() => {
-		provider.register()
+		registerTracerProvider(provider)
 	})
 
 	beforeEach(() => {

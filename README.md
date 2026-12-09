@@ -10,16 +10,16 @@ bun install @elysia/opentelemetry
 import { Elysia } from 'elysia'
 import { opentelemetry } from '@elysia/opentelemetry'
 
-import { BatchSpanProcessor } from '@opentelemetry/sdk-trace-node'
+import { BatchSpanProcessor } from '@opentelemetry/sdk-trace'
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-proto'
 
 new Elysia()
 	.use(
 		opentelemetry({
 			spanProcessors: [
-				new BatchSpanProcessor(
-					new OTLPTraceExporter()
-				)
+				new BatchSpanProcessor({
+					exporter: new OTLPTraceExporter()
+				})
 			]
 		})
 	)
