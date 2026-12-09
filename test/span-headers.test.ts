@@ -35,6 +35,28 @@ describe('Span header attributes (opt-in allow-list)', () => {
 			.find((s) => s.attributes['http.request.method'] !== undefined)
 	}
 
+	it('continues an incoming traceparent', async () => {
+		const app = new Elysia()
+			.use(opentelemetry({ serviceName: 'traceparent-continuation' }))
+			.get('/r', () => 'ok')
+
+		await app.handle(
+			new Request('http://localhost/r', {
+				headers: {
+					traceparent:
+						'00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01'
+				}
+			})
+		)
+		await flushSpans()
+
+		const root = rootSpan()
+		expect(root?.spanContext().traceId).toBe(
+			'0af7651916cd43dd8448eb211c80319c'
+		)
+		expect(root?.parentSpanContext?.spanId).toBe('b7ad6b7169203331')
+	})
+
 	it('does not record request headers on the span by default', async () => {
 		const app = new Elysia()
 			.use(opentelemetry({ serviceName: 'no-headers-default' }))
