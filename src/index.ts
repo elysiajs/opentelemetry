@@ -437,12 +437,12 @@ export const opentelemetry = ({
 	})
 		.use(elysiaTrace())
 		.wrap((fn) => {
-			return (request) => {
+			return (request, ...rest) => {
 				const shouldTrace = checkIfShouldTrace
 					? checkIfShouldTrace(request)
 					: true
 
-				if (!shouldTrace) return fn(request)
+				if (!shouldTrace) return fn(request, ...rest)
 
 				const headers = headerHasToJSON
 					? // @ts-ignore bun only
@@ -458,7 +458,9 @@ export const opentelemetry = ({
 					(rootSpan) => {
 						const spanContext = trace.setSpan(ctx, rootSpan)
 
-						return otelContext.with(spanContext, () => fn(request))
+						return otelContext.with(spanContext, () =>
+							fn(request, ...rest)
+						)
 					}
 				)
 			}
