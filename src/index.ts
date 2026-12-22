@@ -437,12 +437,12 @@ export const opentelemetry = ({
 	})
 		.use(elysiaTrace())
 		.wrap((fn) => {
-			return (request) => {
+			return (request, ...rest) => {
 				const shouldTrace = checkIfShouldTrace
 					? checkIfShouldTrace(request)
 					: true
 
-				if (!shouldTrace) return fn(request)
+				if (!shouldTrace) return fn(request, ...rest)
 
 				const headers = headerHasToJSON
 					? // @ts-ignore bun only
@@ -458,7 +458,9 @@ export const opentelemetry = ({
 					(rootSpan) => {
 						const spanContext = trace.setSpan(ctx, rootSpan)
 
-						return otelContext.with(spanContext, () => fn(request))
+						return otelContext.with(spanContext, () =>
+							fn(request, ...rest)
+						)
 					}
 				)
 			}
@@ -738,7 +740,7 @@ export const opentelemetry = ({
 					if (userAgent) attributes['user_agent.original'] = userAgent
 
 					const server = context.server
-					if (server) {
+					if (typeof server?.url?.hostname === 'string') {
 						attributes['server.port'] = server.port ?? 80
 						attributes['server.address'] = server.url.hostname
 					}
@@ -845,7 +847,9 @@ export const opentelemetry = ({
 							headers['cf-connection-ip'] ??
 							headers['x-forwarded-for'] ??
 							headers['x-real-ip'] ??
-							server?.requestIP(request)
+							(typeof server?.requestIP === 'function'
+								? server.requestIP(request)
+								: undefined)
 
 						if (ip)
 							attributes['client.address'] =
