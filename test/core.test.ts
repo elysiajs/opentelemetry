@@ -6,7 +6,7 @@ import {
 	setAttributes,
 	shouldStartNodeSDK
 } from '../src'
-import { describe, expect, it } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import { trace } from '@opentelemetry/api'
 import {
 	InMemorySpanExporter,
@@ -32,19 +32,29 @@ describe('Core OpenTelemetry Plugin', () => {
 		}
 	})
 
-	it.each([true, false])(
-		'preserves requestIP in onRequest and the handler (tracing: %p)',
-		async (tracing) => {
-			const hostname = '127.0.0.1'
-			let onRequestIP: string | undefined
-			const exporter = new InMemorySpanExporter()
-			const provider = new NodeTracerProvider({
+	describe('fetch arguments', () => {
+		let exporter: InMemorySpanExporter
+		let provider: NodeTracerProvider
+
+		beforeEach(() => {
+			trace.disable()
+			exporter = new InMemorySpanExporter()
+			provider = new NodeTracerProvider({
 				spanProcessors: [new SimpleSpanProcessor(exporter)]
 			})
+			provider.register()
+		})
 
+		afterEach(async () => {
 			trace.disable()
-			try {
-				provider.register()
+			await provider.shutdown()
+		})
+
+		it.each([true, false])(
+			'preserves requestIP in onRequest and the handler (tracing: %p)',
+			async (tracing) => {
+				const hostname = '127.0.0.1'
+				let onRequestIP: string | undefined
 				const app = new Elysia()
 					.use(
 						tracing
@@ -80,12 +90,36 @@ describe('Core OpenTelemetry Plugin', () => {
 				} finally {
 					await app.stop()
 				}
-			} finally {
-				trace.disable()
-				await provider.shutdown()
 			}
-		}
-	)
+		)
+
+		it('forwards Workers env and ctx without recording a server', async () => {
+			const env = {}
+			const ctx = {}
+			let forwarded: unknown[] = []
+			const app = new Elysia()
+				.wrap((fn) => (request) => fn(request, env, ctx))
+				.use(opentelemetry())
+				.wrap((fn) => (request, ...rest) => {
+					forwarded = rest
+					return fn(request, ...rest)
+				})
+				.get('/', () => 'ok')
+
+			const response = await app.fetch(req('/'))
+			expect(forwarded[0]).toBe(env)
+			expect(forwarded[1]).toBe(ctx)
+			expect(response.status).toBe(200)
+
+			await provider.forceFlush()
+			const root = exporter
+				.getFinishedSpans()
+				.find((span) => !span.parentSpanContext)
+			expect(root).toBeDefined()
+			expect(root!.attributes['server.port']).toBeUndefined()
+			expect(root!.attributes['server.address']).toBeUndefined()
+		})
+	})
 
 	it('should initialize plugin without options', () => {
 		expect(typeof opentelemetry).toBe('function')

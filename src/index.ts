@@ -740,7 +740,7 @@ export const opentelemetry = ({
 					if (userAgent) attributes['user_agent.original'] = userAgent
 
 					const server = context.server
-					if (server) {
+					if (typeof server?.url?.hostname === 'string') {
 						attributes['server.port'] = server.port ?? 80
 						attributes['server.address'] = server.url.hostname
 					}
@@ -847,7 +847,9 @@ export const opentelemetry = ({
 							headers['cf-connection-ip'] ??
 							headers['x-forwarded-for'] ??
 							headers['x-real-ip'] ??
-							server?.requestIP(request)
+							(typeof server?.requestIP === 'function'
+								? server.requestIP(request)
+								: undefined)
 
 						if (ip)
 							attributes['client.address'] =
